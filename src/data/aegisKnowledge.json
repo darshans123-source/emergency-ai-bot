@@ -78,7 +78,16 @@
             "steal",
             "thief",
             "pickpocket",
-            "snatched"
+            "snatched",
+            "kalla",
+            "kallatana",
+            "chori",
+            "chor",
+            "donga",
+            "dongatanam",
+            "ಕಳ್ಳತನ",
+            "चोरी",
+            "దొంగతనం"
           ],
           "synonyms": [
             "my phone was stolen",
@@ -110,7 +119,12 @@
             "robbed",
             "armed robbery",
             "mugging",
-            "held at gunpoint"
+            "held at gunpoint",
+            "dakaiti",
+            "loot",
+            "ದರೋಡೆ",
+            "लूट",
+            "దోపిడీ"
           ],
           "synonyms": [
             "robbed at",
@@ -142,7 +156,16 @@
             "bike accident",
             "crash",
             "collision",
-            "vehicle hit"
+            "vehicle hit",
+            "apaghata",
+            "accident aytu",
+            "durghatna",
+            "hadsa",
+            "pramad",
+            "ಪ್ರಮಾದ",
+            "अपघात",
+            "దుర్ఘటన",
+            "apaghat"
           ],
           "synonyms": [
             "accident on road",
@@ -173,7 +196,9 @@
             "traffic accident",
             "traffic jam after accident",
             "pile up",
-            "vehicles collided"
+            "vehicles collided",
+            "traffic jam accident",
+            "vahana apaghata"
           ],
           "synonyms": [
             "traffic pile up",
@@ -204,7 +229,13 @@
             "child missing",
             "person disappeared",
             "lost child",
-            "cannot find"
+            "cannot find",
+            "kanmare",
+            "lapata",
+            "gayab",
+            "ಕಾಣೆಯಾಗಿದ್ದಾರೆ",
+            "लापता",
+            "కనిపించడం లేదు"
           ],
           "synonyms": [
             "my child is missing",
@@ -235,7 +266,11 @@
             "suspicious person",
             "suspicious vehicle",
             "stranger lurking",
-            "someone following"
+            "someone following",
+            "anumana",
+            "shak",
+            "संदिग्ध",
+            "అనుమానం"
           ],
           "synonyms": [
             "strange person near",
@@ -299,7 +334,12 @@
             "stalking",
             "eve teasing",
             "threatening me",
-            "abuse"
+            "abuse",
+            "kirikiri",
+            "chedchaad",
+            "ಕಿರುಕುಳ",
+            "उत्पीड़न",
+            "వేధింపు"
           ],
           "synonyms": [
             "someone harassing",
@@ -432,7 +472,15 @@
             "heart attack",
             "heart pain",
             "pressure in chest",
-            "chest tightness"
+            "chest tightness",
+            "ede novu",
+            "hrudaya",
+            "seene dard",
+            "dil ka dard",
+            "gunde noppi",
+            "ಎದೆ ನೋವು",
+            "सीने में दर्द",
+            "ఛాతీ నొప్పి"
           ],
           "synonyms": [
             "father chest pain",
@@ -464,7 +512,13 @@
             "faint",
             "not responding",
             "passed out",
-            "collapsed person"
+            "collapsed person",
+            "prajne",
+            "behosh",
+            "beshuddhi",
+            "ಪ್ರಜ್ಞೆ ಇಲ್ಲ",
+            "बेहोश",
+            "స్పృహ లేదు"
           ],
           "synonyms": [
             "person unconscious",
@@ -495,7 +549,13 @@
             "accident injured",
             "bike accident injury",
             "hit by vehicle",
-            "injured in accident"
+            "injured in accident",
+            "gaya",
+            "ghayal",
+            "debba",
+            "ಗಾಯ",
+            "घायल",
+            "గాయం"
           ],
           "synonyms": [
             "injured in road accident",
@@ -526,7 +586,13 @@
             "blood loss",
             "cut bleeding",
             "wound bleeding",
-            "heavy bleed"
+            "heavy bleed",
+            "rakta",
+            "khoon",
+            "raktam",
+            "ರಕ್ತಸ್ರಾವ",
+            "खून बह",
+            "రక్తస్రావం"
           ],
           "synonyms": [
             "bleeding heavily",
@@ -558,7 +624,13 @@
             "burnt",
             "scald",
             "hot water burn",
-            "fire burn"
+            "fire burn",
+            "suttu",
+            "jal gaya",
+            "kalindi",
+            "ಸುಟ್ಟ ಗಾಯ",
+            "जल गया",
+            "కాలిన గాయం"
           ],
           "synonyms": [
             "burn injury",
@@ -590,7 +662,13 @@
             "cannot breathe",
             "asthma",
             "choking",
-            "shortness of breath"
+            "shortness of breath",
+            "usiru",
+            "saans",
+            "swasam",
+            "ಉಸಿರಾಟ ತೊಂದರೆ",
+            "सांस नहीं",
+            "శ్వాస తీసుకోవడం"
           ],
           "synonyms": [
             "difficulty breathing",
@@ -621,7 +699,12 @@
             "face drooping",
             "arm weakness",
             "speech slurred",
-            "sudden numbness"
+            "sudden numbness",
+            "pakshavata",
+            "lakwa",
+            "ಪಾರ್ಶ್ವವಾಯು",
+            "लकवा",
+            "పక్షవాతం"
           ],
           "synonyms": [
             "stroke signs",
@@ -654,7 +737,12 @@
             "minor injury",
             "small cut",
             "fever",
-            "headache"
+            "headache",
+            "prathama chikitse",
+            "prathmik upchar",
+            "ಪ್ರಥಮ ಚಿಕಿತ್ಸೆ",
+            "प्राथमिक उपचार",
+            "ప్రథమ చికిత్స"
           ],
           "synonyms": [
             "need first aid advice",
@@ -685,7 +773,12 @@
             "need ambulance",
             "call ambulance",
             "hospital transport",
-            "emergency vehicle"
+            "emergency vehicle",
+            "ambulance beku",
+            "ambulance chahiye",
+            "ಆಂಬ್ಯುಲೆನ್ಸ್",
+            "एम्बुलेंस",
+            "అంబులెన్స్"
           ],
           "synonyms": [
             "how to call ambulance",
@@ -724,7 +817,17 @@
             "apartment fire",
             "flat fire",
             "building on fire",
-            "fire"
+            "fire",
+            "benki",
+            "aag lag",
+            "manta",
+            "mane benki",
+            "ghar me aag",
+            "illu manta",
+            "ಬೆಂಕಿ",
+            "आग लग",
+            "అగ్ని",
+            "మంట"
           ],
           "synonyms": [
             "fire in my building",
@@ -755,7 +858,10 @@
             "short circuit fire",
             "wire fire",
             "switchboard fire",
-            "electric fire"
+            "electric fire",
+            "current benki",
+            "bijli aag",
+            "vidyut benki"
           ],
           "synonyms": [
             "short circuit",
@@ -817,7 +923,12 @@
             "gas smell",
             "lpg leak",
             "gas cylinder leak",
-            "gas leaking"
+            "gas leaking",
+            "gas srav",
+            "gas vasane",
+            "ಗ್ಯಾಸ್ ಸೋರಿಕೆ",
+            "गैस लीक",
+            "గ్యాస్ లీక్"
           ],
           "synonyms": [
             "smell gas",
@@ -910,7 +1021,13 @@
             "smoke in building",
             "smoke alarm",
             "smell smoke",
-            "smoke filling"
+            "smoke filling",
+            "hoge",
+            "dhuaan",
+            "poga",
+            "ಹೊಗೆ",
+            "धुआं",
+            "పొగ"
           ],
           "synonyms": [
             "smoke in apartment",
@@ -1009,7 +1126,14 @@
             "flooding",
             "waterlogging",
             "water logged",
-            "flooded road"
+            "flooded road",
+            "pravaha",
+            "baadh",
+            "varada",
+            "nere",
+            "ಪ್ರವಾಹ",
+            "बाढ़",
+            "వరద"
           ],
           "synonyms": [
             "flooding on road",
@@ -1040,7 +1164,13 @@
             "heavy rainfall",
             "continuous rain",
             "rainstorm",
-            "monsoon rain"
+            "monsoon rain",
+            "male",
+            "baarish",
+            "varsham",
+            "ಮಳೆ",
+            "बारिश",
+            "వర్షం"
           ],
           "synonyms": [
             "heavy rain since morning",
@@ -1072,7 +1202,12 @@
             "no power",
             "power cut",
             "transformer",
-            "blackout"
+            "blackout",
+            "current illa",
+            "bijli nahi",
+            "ವಿದ್ಯುತ್",
+            "बिजली नहीं",
+            "కరెంటు లేదు"
           ],
           "synonyms": [
             "power cut in area",
@@ -1103,7 +1238,13 @@
             "no water",
             "water problem",
             "pipeline leak",
-            "water disruption"
+            "water disruption",
+            "neeru illa",
+            "paani nahi",
+            "neellu levu",
+            "ನೀರು ಇಲ್ಲ",
+            "पानी नहीं",
+            "నీళ్లు లేవు"
           ],
           "synonyms": [
             "no water supply",
@@ -1166,7 +1307,13 @@
             "storm",
             "landslide",
             "natural disaster",
-            "tremor"
+            "tremor",
+            "bhookampa",
+            "bhukamp",
+            "bhukampam",
+            "ಭೂಕಂಪ",
+            "भूकंप",
+            "భూకంపం"
           ],
           "synonyms": [
             "earthquake felt",

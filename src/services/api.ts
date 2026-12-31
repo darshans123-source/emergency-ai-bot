@@ -20,7 +20,9 @@ import {
   UserLocationContext
 } from '../types';
 
-const API_BASE = '/api';
+import { localChat, localSummarize } from './localChat';
+
+const API_BASE = '/api'; // non-chat data only; chat is on-device, no API key
 
 function getAuthHeaders(): HeadersInit {
   const token = localStorage.getItem('er_token');
@@ -168,66 +170,43 @@ export const api = {
       body: JSON.stringify({ incidentId })
     }),
 
-  chatWithSpecializedAgent: (
-    data: {
+  // On-device chat: no API key, no network. See localChat.ts.
+  chatWithSpecializedAgent: async (data: {
       agentId: SpecializedAgentId;
       message: string;
       history?: SpecializedAgentChatMessage[];
       incidentId?: string | null;
       language?: 'en' | 'hi' | 'kn';
       userLocation?: UserLocationContext | null;
-    },
-    signal?: AbortSignal
-  ) =>
-    request<SpecializedAgentChatResponse>('/agents/specialized/chat', {
-      method: 'POST',
-      body: JSON.stringify(data),
-      signal
-    }),
+    }, _signal?: AbortSignal) => localChat(data),
 
-  sendAIChat: (
-    data: {
+  sendAIChat: async (data: {
       agentId?: SpecializedAgentId;
       message: string;
       history?: SpecializedAgentChatMessage[];
       incidentId?: string | null;
       language?: 'en' | 'hi' | 'kn';
       userLocation?: UserLocationContext | null;
+    }, _signal?: AbortSignal) => localChat(data),
+
+  getAIStatus: async () => ({
+      provider: 'on-device',
+      model: 'AegisAI local intent engine',
+      isExternalConfigured: false,
+      status: 'Online',
+      message: 'Chat answers on this device. No API key or internet needed.',
+      supportedLanguages: [
+        { code: 'en' as const, name: 'English', nativeName: 'English', speechCode: 'en-IN' },
+        { code: 'hi' as const, name: 'Hindi', nativeName: 'हिन्दी', speechCode: 'hi-IN' },
+        { code: 'kn' as const, name: 'Kannada', nativeName: 'ಕನ್ನಡ', speechCode: 'kn-IN' },
+      ],
+    }),
+
+  submitVoiceReport: async (data: any) => {
+      const r = localChat({ message: data.description || data.title || '' });
+      const id = `LOCAL-${Date.now()}`;
+      return { success: true, incidentId: id, incident: { id, title: data.title || 'Voice report', description: data.description || '', category: data.category || 'General', priority: data.priority || 'MEDIUM', status: 'ACTIVE' } as unknown as Incident, reply: r.reply } as any;
     },
-    signal?: AbortSignal
-  ) =>
-    request<SpecializedAgentChatResponse>('/ai/chat', {
-      method: 'POST',
-      body: JSON.stringify(data),
-      signal
-    }),
-
-  getAIStatus: () =>
-    request<{
-      provider: string;
-      model: string;
-      isExternalConfigured: boolean;
-      status: string;
-      message: string;
-      supportedLanguages: Array<{ code: 'en' | 'hi' | 'kn'; name: string; nativeName: string; speechCode: string }>;
-    }>('/ai/status'),
-
-  submitVoiceReport: (data: {
-    title?: string;
-    category?: string;
-    description: string;
-    address?: string;
-    casualtiesCount?: number;
-    priority?: string;
-    language?: 'en' | 'hi' | 'kn';
-    userLocation?: UserLocationContext | null;
-    latitude?: number;
-    longitude?: number;
-  }) =>
-    request<{ success: boolean; incidentId: string; incident: Incident }>('/ai/voice-report', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    }),
 
   getGridEfficiencyMetrics: () =>
     request<GridEfficiencySummary>('/agents/specialized/metrics'),
@@ -238,21 +217,10 @@ export const api = {
       body: JSON.stringify({ incidentId: incidentId || null })
     }),
 
-  executeAICommand: (
-    command: string,
-    incidentId?: string | null,
-    userLocation?: UserLocationContext | null,
-    language?: 'en' | 'hi' | 'kn'
-  ) =>
-    request<AICommandResponse>('/agents/command', {
-      method: 'POST',
-      body: JSON.stringify({
-        command,
-        incidentId: incidentId || null,
-        userLocation: userLocation || null,
-        language: language || 'en'
-      })
-    }),
+  executeAICommand: async (command: string, _incidentId?: string | null, _userLocation?: UserLocationContext | null, language?: 'en' | 'hi' | 'kn') => {
+      const r = localChat({ message: command, language });
+      return { success: true, message: r.reply, reply: r.reply, agentName: r.agentName, timestamp: r.timestamp } as unknown as AICommandResponse;
+    },
 
   // Verified Facilities
   getFacilities: (params?: { type?: string; agentDomain?: string }) => {
@@ -325,37 +293,28 @@ export const api = {
   // Health — lightweight, used to tell a real backend failure apart from a blank page
   getHealth: () => request<{ status: string; system?: string; timestamp?: string }>('/health'),
 
-  // AI chat via the backend (server-side only — no key ever reaches the
-  // frontend; the server uses OpenRouter when its key is set, otherwise
-  // Gemini). Route path /ai/openai is kept under its historic name so
-  // existing callers keep working; the response names the provider used.
-  aiChat: (data: { agent: string; message: string; history?: Array<{ role: 'user' | 'agent'; content: string }>; incidentId?: string | null }, timeoutMs?: number) =>
-    request<{ agent: string; agentName: string; reply: string; provider: string; timestamp: string }>('/ai/openai', {
-      method: 'POST',
-      body: JSON.stringify(data),
-      ...(timeoutMs ? { timeoutMs } : {})
-    }),
+  // Kept name for compatibility — fully on-device, no OpenAI, no key.
+  openaiChat: async (data: { agent: string; message: string; history?: Array<{ role: 'user' | 'agent'; content: string }>; incidentId?: string | null }) => {
+      const r = localChat({ agentId: data.agent, message: data.message });
+      return { agent: data.agent, agentName: r.agentName, reply: r.reply, provider: 'on-device', timestamp: r.timestamp };
+    },
 
-  // AI connection test via the backend. An optional key passed here is
-  // used for ONE test call only and is never stored, logged or returned by
-  // the server. Without a key, the server environment key is tested.
-  testAI: (key?: string, provider?: string) =>
-    request<{ ok: boolean; provider: string; model: string; configured: boolean; testedWithProvidedKey: boolean }>('/ai/test', {
-      method: 'POST',
-      body: JSON.stringify({ ...(key ? { key } : {}), ...(provider ? { provider } : {}) })
-    }),
+  summarize: async (data: { incidentId?: string; text?: string; task?: 'summary' | 'analysis' | 'recommendations' }) =>
+    ({ task: data.task || 'summary', summary: localSummarize(data.text || ''), incidentId: data.incidentId || null, provider: 'on-device' }),
 
-  summarize: (data: { incidentId?: string; text?: string; task?: 'summary' | 'analysis' | 'recommendations' }) =>
-    request<{ task: string; summary: string; incidentId: string | null; provider: string }>('/ai/summarize', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    }),
+  searchAI: async (query: string) =>
+    ({ query, total: 0, incidents: [] as Incident[], summary: localChat({ message: query }).reply, summaryNotice: 'On-device guidance. For a real emergency, call 112.' }),
 
-  searchAI: (query: string) =>
-    request<{ query: string; total: number; incidents: Incident[]; summary: string | null; summaryNotice: string | null }>('/ai/search', {
-      method: 'POST',
-      body: JSON.stringify({ query })
-    }),
+  speak: async (text: string): Promise<Blob> => {
+    // On-device speech synthesis — no TTS API, no key.
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-IN';
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    } catch { /* voice is optional, text chat is primary */ }
+    return new Blob([], { type: 'audio/wav' });
+  },
 
   // Dashboard
   getDashboardSummary: () => request<DashboardSummary>('/dashboard/summary'),
