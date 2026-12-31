@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Shield, HeartPulse, Flame, CloudLightning, ArrowRight, Bot } from 'lucide-react';
 import { Skeleton } from '../components/common/UiBits';
-import { useLanguage } from '../i18n/LanguageContext';
 
 export interface AgentCardDef {
   slug: string;
@@ -60,50 +59,50 @@ export const AGENT_CARDS: AgentCardDef[] = [
 
 export const AgentsPage: React.FC = () => {
   const navigate = useNavigate();
-  const { t, agents } = useLanguage();
   // Local engine status — no backend call, so no API error can appear here.
   const aiStatus = { provider: 'Local engine', model: 'Local rule-based engine', isExternalConfigured: true, status: 'Ready' };
   const [loading] = useState(false);
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto text-slate-100">
-      <div className="rounded-[24px] bg-gradient-to-br from-[#0B1E46] via-[#143A75] to-[#2563EB] p-6 sm:p-8 text-white shadow-lg shadow-blue-900/20">
+    <div className="space-y-6 max-w-7xl mx-auto text-white">
+      <div className="glass-liquid-strong rounded-2xl p-6 sm:p-8 text-white shadow-sm">
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-3">
-          <Bot className="w-7 h-7 text-cyan-300" /> <span>{t('agents.title')}</span>
+          <Bot className="w-7 h-7 text-cyan-300" /> <span className="chrome-text">AI Agents</span>
         </h1>
-        <p className="mt-2 text-sm sm:text-base text-blue-100 max-w-2xl">
-          {t('agents.subtitle')} For real emergencies, call 112.
+        <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl">
+          Four dedicated agents for police, medical, fire and disaster response. Each opens its own
+          chat with text and voice, using the local engine. For real emergencies, call 112.
         </p>
-        <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/25 text-xs font-medium">
+        <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-medium">
           <span className="w-2 h-2 rounded-full bg-emerald-400" />
-          {t('nav.local_ai_ready')} (no API key required)
+          AI provider: Local engine (no API key required)
         </div>
-        <p className="mt-2 text-xs text-blue-200">{t('dash.simulated_data')} · For real emergencies, call 112.</p>
+        <p className="mt-2 text-xs text-slate-400">Simulated data · For real emergencies, call 112.</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {loading
           ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-64" />)
           : AGENT_CARDS.map((agent) => (
-              <article key={agent.slug} className="agent-card-dark hover:-translate-y-0.5 transition rounded-[24px] overflow-hidden flex flex-col h-full">
+              <article key={agent.slug} className="glass-liquid glass-liquid-hover rounded-2xl overflow-hidden flex flex-col h-full">
                 <div className={`h-24 bg-gradient-to-br ${agent.gradient} flex items-end p-4`}>
-                  <span className="w-12 h-12 rounded-2xl bg-white/20 border border-white/30 text-white flex items-center justify-center backdrop-blur-sm">
+                  <span className="w-12 h-12 rounded-2xl chrome-icon text-white flex items-center justify-center">
                     {agent.icon}
                   </span>
                 </div>
                 <div className="p-5 flex flex-col flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="font-bold text-white">{agent.name}</h2>
-                    <span className="text-xs font-semibold px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 shrink-0">Ready</span>
+                    <span className="text-xs font-semibold px-2 py-1 rounded-full bg-white/10 border border-white/20 text-slate-200 shrink-0">Ready</span>
                   </div>
-                  <p className={`mt-1 text-xs font-semibold ${agent.accent}`}>{agents[agent.slug]?.sector || agent.sector}</p>
-                  <p className="mt-2 text-sm text-slate-300 leading-relaxed flex-1">{agents[agent.slug]?.description || agent.description}</p>
+                  <p className={`mt-1 text-xs font-semibold ${agent.accent}`}>{agent.sector}</p>
+                  <p className="mt-2 text-sm text-slate-300 leading-relaxed flex-1">{agent.description}</p>
                   <button
                     type="button"
                     onClick={() => navigate(`/agents/${agent.slug}`)}
-                    className="mt-auto min-h-11 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#06B6D4] hover:brightness-110 text-white text-sm font-semibold transition inline-flex items-center justify-center gap-1.5"
+                    className="mt-auto min-h-11 rounded-xl mitra-chrome btn-glow text-white text-sm font-semibold transition inline-flex items-center justify-center gap-1.5"
                   >
-                    {t('agents.open_agent')} <ArrowRight className="w-4 h-4" />
+                    Open Agent <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               </article>
@@ -111,9 +110,9 @@ export const AgentsPage: React.FC = () => {
       </div>
 
 
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-slate-300">
         The older specialised-agent hub (police, hospital, water, power) is still available at{' '}
-        <button type="button" onClick={() => navigate('/agents/legacy/POLICE_TACTICAL')} className="font-semibold text-blue-600 hover:underline">
+        <button type="button" onClick={() => navigate('/agents/legacy/POLICE_TACTICAL')} className="font-semibold text-cyan-300 hover:underline">
           Legacy agent hub
         </button>
         . Nothing was deleted.

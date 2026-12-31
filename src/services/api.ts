@@ -66,7 +66,7 @@ async function request<T>(
   clearTimeout(timer);
 
   if (!res.ok) {
-    let errorMsg = `API Error ${res.status}: ${res.statusText}`;
+    let errorMsg = `Request failed (${res.status})`;
     try {
       const errorJson = await res.json();
       if (errorJson.message) errorMsg = errorJson.message;

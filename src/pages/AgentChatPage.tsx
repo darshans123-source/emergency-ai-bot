@@ -2,19 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Send, Mic, MicOff, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { AGENT_META, AgentSlug } from '../demo/demoAiEngine';
-import { structuredToText, ConversationContext, StructuredResponse } from '../demo/aegisEngine';
+import { generateStructuredResponse, structuredToText, ConversationContext, StructuredResponse } from '../demo/aegisEngine';
 import { loadDemoIncidents, saveDemoIncidents } from '../demo/demoStore';
-import { api } from '../services/api';
 import { VoiceControls } from '../components/demo/VoiceControls';
 import { speakText, stopSpeaking, detectSpeechLang } from '../demo/speech';
 import { AGENT_CARDS } from './AgentsPage';
-import { useLanguage } from '../i18n/LanguageContext';
 
 interface ChatMsg {
   id: string;
   role: 'user' | 'agent';
   content: string;
-  source?: 'local' | 'freeai' | 'openrouter' | 'gemini';
   demoMeta?: { category: string; priority: string; actions: string[]; demoInfo: string[] };
   structured?: StructuredResponse;
   savedAsIncident?: boolean;
@@ -32,13 +29,9 @@ export const AgentChatPage: React.FC = () => {
   const navigate = useNavigate();
   const resolvedSlug = LEGACY_MAP[(slug || '').toUpperCase()] || (slug || '').toLowerCase();
   const agent = AGENT_CARDS.find((a) => a.slug === resolvedSlug);
-  const { t, lang, agents: agentTranslations } = useLanguage();
 
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState('');
-  // Gemini is the single provider: no source selector, no local-engine
-  // fallback. A failed Gemini call shows a clear error and no reply is
-  // substituted, so a local answer is never presented as AI.
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
@@ -72,9 +65,9 @@ export const AgentChatPage: React.FC = () => {
 
   if (!agent) {
     return (
-      <div className="max-w-3xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm p-6 text-slate-900">
-        <h1 className="text-xl font-bold text-slate-900">Agent not found</h1>
-        <p className="mt-2 text-sm text-slate-500">The agent “{slug}” does not exist. Choose an agent from the hub.</p>
+      <div className="max-w-3xl mx-auto glass-liquid-strong rounded-2xl shadow-sm p-6 text-white">
+        <h1 className="text-xl font-bold text-white">Agent not found</h1>
+        <p className="mt-2 text-sm text-[#64748B]">The agent “{slug}” does not exist. Choose an agent from the hub.</p>
         <button type="button" onClick={() => navigate('/agents')} className="mt-4 min-h-11 px-4 rounded-xl bg-[#2563EB] text-white text-sm font-semibold">
           Back to Agents
         </button>
@@ -100,22 +93,16 @@ export const AgentChatPage: React.FC = () => {
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
     setIsSending(true);
-    // AI chat via the backend: the server holds the key, so no key is ever
-    // sent from this page. The server uses OpenRouter when its key is set,
-    // otherwise Gemini. On any failure (no key configured, backend offline,
-    // rate limit, timeout) a clear error is shown and NO reply is
-    // substituted — a local answer must never be presented as AI.
-    // Duplicate submissions are blocked by the isSending guard above.
-    try {
-      const history = messages.slice(-6).map((m) => ({ role: m.role === 'user' ? ('user' as const) : ('agent' as const), content: m.content }));
-      const live = await api.aiChat({ agent: resolvedSlug, message: content, history });
-      const src: 'gemini' | 'openrouter' = live.provider === 'openrouter' ? 'openrouter' : 'gemini';
-      setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: 'agent', content: live.reply, source: src }]);
-    } catch (err: any) {
-      setError(`The AI assistant is unavailable (${err?.message || 'server error'}). No answer has been substituted — check the AI key in Settings.`);
-    } finally {
+    // Local engine only: no external AI endpoint is called, so no API-key
+    // or backend error can appear here. The previous Live mode called
+    // /ai/openai and showed "OpenAI not configured" when no key was set;
+    // that option has been removed.
+    const { response, context } = generateStructuredResponse(resolvedSlug as AgentSlug, content, contextRef.current);
+    contextRef.current = context;
+    window.setTimeout(() => {
+      setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: 'agent', content: structuredToText(response), structured: response }]);
       setIsSending(false);
-    }
+    }, 700);
     return;
   };
 
@@ -135,14 +122,14 @@ export const AgentChatPage: React.FC = () => {
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = false;
-      recognition.lang = ({ en: 'en-IN', hi: 'hi-IN', kn: 'kn-IN', te: 'te-IN' } as const)[lang] || 'en-IN';
+      recognition.lang = 'en-IN';
       recognition.onstart = () => setIsListening(true);
       recognition.onresult = (event: any) => {
         const transcript = event.results[event.results.length - 1][0].transcript;
         setInput(transcript);
       };
       recognition.onerror = (event: any) => {
-        if (event.error === 'not-allowed') setVoiceError(t('voice.mic_denied'));
+        if (event.error === 'not-allowed') setVoiceError('Microphone permission denied. Allow microphone access in your browser to use voice input.');
         else if (event.error !== 'no-speech') setVoiceError(`Voice error: ${event.error}`);
         setIsListening(false);
       };
@@ -161,26 +148,25 @@ export const AgentChatPage: React.FC = () => {
     try { localStorage.removeItem(`aegis_demo_chat_${resolvedSlug}`); } catch { /* ignore */ }
   };
   return (
-    <div className="max-w-3xl mx-auto flex flex-col h-[calc(100dvh-16rem)] sm:h-[calc(100dvh-12rem)] min-h-[420px] text-white bg-[#071329]/70 backdrop-blur-xl border border-white/15 rounded-[24px] overflow-hidden shadow-lg shadow-blue-900/20">
+    <div className="max-w-3xl mx-auto flex flex-col h-[calc(100dvh-10rem)] sm:h-[calc(100dvh-12rem)] min-h-[480px] text-white">
       <div className={`glass-liquid-strong rounded-t-2xl border-b-0 text-white p-5 sm:p-6 shrink-0 relative overflow-hidden`}>
         <div className={`absolute inset-0 bg-gradient-to-br ${agent.gradient} opacity-40`} aria-hidden="true" />
         <div className="relative flex items-center justify-between gap-2">
-          <button type="button" onClick={() => navigate('/agents')} className="inline-flex items-center gap-1 text-xs font-semibold text-white/90 hover:text-white mb-0 min-h-11">
-            <ArrowLeft className="w-3.5 h-3.5" /> {t('chat.all_agents')}
+          <button type="button" onClick={() => navigate('/agents')} className="inline-flex items-center gap-1 text-xs font-semibold text-white/90 hover:text-white mb-0">
+            <ArrowLeft className="w-3.5 h-3.5" /> All Agents
           </button>
-          <button type="button" onClick={clearConversation} className="min-h-11 px-3 rounded-xl border border-white/25 bg-white/10 text-xs font-semibold text-white hover:bg-white/20 shrink-0">{t('chat.clear_conversation')}</button>
+          <button type="button" onClick={clearConversation} className="min-h-9 px-3 rounded-xl border border-white/25 bg-white/10 text-xs font-semibold text-white hover:bg-white/20 shrink-0">Clear conversation</button>
         </div>
         <div className="relative flex items-center gap-3 mt-3">
           <span className="w-12 h-12 rounded-2xl chrome-icon flex items-center justify-center shrink-0">{agent.icon}</span>
           <div className="min-w-0">
             <h1 className="text-xl font-extrabold tracking-tight">{agent.name}</h1>
-            <p className="text-sm text-white/85">{agentTranslations[agent.slug]?.sector || agent.sector}</p>
+            <p className="text-sm text-white/85">{agent.sector}</p>
           </div>
         </div>
-        <p className="relative mt-3 text-sm text-white/85 leading-relaxed">{agentTranslations[agent.slug]?.description || agent.description}</p>
-        <p className="relative mt-3 text-[11px] text-white/70">Answers come from the AI backend (OpenRouter when its key is set, otherwise Gemini — see Settings). If the AI is unavailable, a clear error is shown instead of a substitute answer.</p>
+        <p className="relative mt-3 text-sm text-white/85 leading-relaxed">{agent.description}</p>
         <p className="relative mt-2 text-xs text-white/70">
-          {t('chat.voice_note')}
+          Text chat is primary. Voice playback is optional and never auto-plays.
           {isListening && (<span className="ml-2 inline-flex items-center gap-1 text-cyan-300 font-semibold"><span className="aurora-wave"><span /><span /><span /><span /><span /></span> Listening…</span>)}
         </p>
       </div>
@@ -189,8 +175,8 @@ export const AgentChatPage: React.FC = () => {
         {messages.length === 0 && (
           <div className="space-y-2">
             <p className="text-sm text-white glass-liquid-input rounded-xl px-3.5 py-3 leading-relaxed">{AGENT_META[resolvedSlug as AgentSlug]?.welcome || agent.description}</p>
-            <p className="text-sm text-slate-300">{t('chat.try_one')}</p>
-            {(agentTranslations[resolvedSlug]?.prompts || AGENT_META[resolvedSlug as AgentSlug]?.questions || agent.prompts).map((p) => (
+            <p className="text-sm text-slate-300">Try one of these:</p>
+            {(AGENT_META[resolvedSlug as AgentSlug]?.questions || agent.prompts).map((p) => (
               <button
                 key={p}
                 type="button"
@@ -217,18 +203,18 @@ export const AgentChatPage: React.FC = () => {
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/10 border border-white/20 text-white">{m.structured.category}</span>
-                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${m.structured.priority === 'CRITICAL' ? 'bg-rose-500/25 border-rose-400/50 text-rose-200' : m.structured.priority === 'HIGH' ? 'bg-amber-500/25 border-amber-400/50 text-amber-200' : m.structured.priority === 'MEDIUM' ? 'bg-blue-500/25 border-blue-400/50 text-blue-200' : 'bg-slate-500/25 border-slate-400/50 text-slate-200'}`}>{lang === 'en' ? m.structured.priority : t(`common.${m.structured.priority.toLowerCase()}`)}</span>
+                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${m.structured.priority === 'CRITICAL' ? 'bg-rose-500/25 border-rose-400/50 text-rose-200' : m.structured.priority === 'HIGH' ? 'bg-amber-500/25 border-amber-400/50 text-amber-200' : m.structured.priority === 'MEDIUM' ? 'bg-blue-500/25 border-blue-400/50 text-blue-200' : 'bg-slate-500/25 border-slate-400/50 text-slate-200'}`}>{m.structured.priority}</span>
                     <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200">{m.structured.status}</span>
                     <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/10 border border-white/20 text-slate-300">Simulated data</span>
                   </div>
                   <p className="whitespace-pre-wrap break-words text-white">{m.structured.summary}</p>
                   <div className="rounded-xl bg-white/10 border border-white/15 p-2.5">
-                    <p className="text-xs font-semibold text-white">{t('chat.risk_assessment')}</p>
+                    <p className="text-xs font-semibold text-white">Risk assessment</p>
                     <p className="text-xs text-slate-300 mt-0.5">{m.structured.risk_assessment}</p>
-                    <p className="text-xs text-slate-300 mt-1.5">{t('chat.location')}: {m.structured.location} · {t('chat.no_unit_dispatched')} · {t('chat.no_response_time')}</p>
+                    <p className="text-xs text-slate-300 mt-1.5">Location: {m.structured.location} · Response units dispatched: none · Estimated response time: not available in simulation.</p>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-white mb-1">{t('chat.recommended_actions')}</p>
+                    <p className="text-xs font-semibold text-white mb-1">Recommended actions</p>
                     <ol className="space-y-1">
                       {m.structured.recommended_actions.map((a, i) => (<li key={i} className="text-xs text-slate-200 flex gap-2"><span className="font-bold text-cyan-300">{i + 1}.</span><span>{a}</span></li>))}
                     </ol>
@@ -236,14 +222,14 @@ export const AgentChatPage: React.FC = () => {
                   {m.structured.routing_note && (
                     <div className="rounded-xl bg-cyan-500/15 border border-cyan-400/40 p-2.5">
                       <p className="text-xs text-cyan-100">{m.structured.routing_note}</p>
-                      <button type="button" onClick={() => navigate(`/agents/${m.structured!.detectedAgentSlug}`)} className="mt-2 min-h-11 px-3 rounded-xl mitra-chrome text-xs font-semibold text-white">Open {m.structured.agent} →</button>
+                      <button type="button" onClick={() => navigate(`/agents/${m.structured!.detectedAgentSlug}`)} className="mt-2 min-h-9 px-3 rounded-xl mitra-chrome text-xs font-semibold text-white">Open {m.structured.agent} →</button>
                     </div>
                   )}
-                  {m.structured.follow_up_question && (<p className="text-xs text-slate-300">{t('chat.follow_up')}: {m.structured.follow_up_question}</p>)}
+                  {m.structured.follow_up_question && (<p className="text-xs text-slate-300">Follow-up: {m.structured.follow_up_question}</p>)}
                   <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <button type="button" onClick={() => saveAsIncident(m)} disabled={m.savedAsIncident} className="min-h-11 px-3 rounded-xl border border-white/25 bg-white/10 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-50">{m.savedAsIncident ? t('chat.saved_to_incident_list') : t('chat.save_as_incident')}</button>
+                    <button type="button" onClick={() => saveAsIncident(m)} disabled={m.savedAsIncident} className="min-h-9 px-3 rounded-xl border border-white/25 bg-white/10 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-50">{m.savedAsIncident ? 'Saved to incident list ✓' : 'Save as incident'}</button>
                   </div>
-                  <VoiceControls text={m.structured.voice_response} lang={lang} />
+                  <VoiceControls text={m.structured.voice_response} />
                 </div>
               ) : (
                 <p className="whitespace-pre-wrap break-words">{m.content}</p>
@@ -255,15 +241,14 @@ export const AgentChatPage: React.FC = () => {
                   {m.demoMeta.demoInfo.map((d) => (<p key={d} className="text-xs text-slate-300">• {d}</p>))}
                 </div>
               )}
-              {m.role === 'agent' && (m.source === 'gemini' || m.source === 'openrouter') && (<p className="mt-1.5 text-[11px] font-semibold text-cyan-300">Live {m.source === 'openrouter' ? 'OpenRouter' : 'Gemini'} reply · decision support only, call 112 for real emergencies</p>)}
-              {m.role === 'agent' && !m.structured && <VoiceControls text={m.content} lang={lang} />}
+              {m.role === 'agent' && !m.structured && <VoiceControls text={m.content} />}
             </div>
           </div>
         ))}
         {isSending && (
           <div className="flex justify-start">
             <div className="glass-liquid-input rounded-2xl rounded-bl-md px-4 py-3 text-sm text-slate-300 flex items-center gap-2">
-              <span className="demo-typing"><span /><span /><span /></span> {agent.name} {t('chat.thinking')}
+              <span className="demo-typing"><span /><span /><span /></span> {agent.name} is thinking…
             </div>
           </div>
         )}
@@ -296,7 +281,7 @@ export const AgentChatPage: React.FC = () => {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={t('chat.message_placeholder')}
+            placeholder={`Message ${agent.name}…`}
             className="flex-1 min-w-0 min-h-12 px-3.5 rounded-xl glass-liquid-input text-white placeholder-slate-400 focus:outline-none focus:border-cyan-300"
           />
           <button
@@ -319,7 +304,7 @@ export const AgentChatPage: React.FC = () => {
           </button>
         </form>
         <p className="mt-2 text-[11px] text-slate-400">
-          {t('chat.simulated_note')}
+          Responses are generated by the local engine in this browser. Simulated data — for real emergencies, call 112.
         </p>
       </div>
     </div>
